@@ -8,3 +8,5 @@ desktop.ini
 *.bak
 *~
 *.log
+# Playwright CLI output (may contain credentials)
+.playwright-cli/
