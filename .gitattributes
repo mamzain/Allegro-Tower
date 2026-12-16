@@ -1,0 +1,5 @@
+# Pictures and videos: never convert their contents
+*.jpg binary
+*.jpeg binary
+*.png binary
+*.mp4 binary

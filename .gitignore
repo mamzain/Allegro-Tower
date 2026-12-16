@@ -1,0 +1,10 @@
+# Junk made by Windows and macOS
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Temporary and backup files
+*.tmp
+*.bak
+*~
+*.log
