@@ -20,6 +20,10 @@ The desktop and phone pages are separate. A change to one does not reach the oth
 
 Open `index.html` in a browser. Nothing needs installing.
 
+## Replacing phone pictures or videos
+
+Phones keep the files in `Images/Mobile` and `MP4/Mobile` for a year (set in `_headers`). After replacing any of them, raise the number in `var MV=` and the three matching `?v=` in `Allegro Site/Mobile.html`, or returning visitors keep seeing the old ones.
+
 ## Rights
 
 Copyright (c) 2026 Vanilla Studio. All rights reserved. See `LICENSE`.
