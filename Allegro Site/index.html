@@ -31,6 +31,8 @@
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--black)}
 html{overscroll-behavior-x:none}
+html,body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}   /* nothing turns blue when you drag, double-click or select all */
+img,video{-webkit-user-drag:none}
 body{height:1500vh;font-family:var(--font);color:var(--fg);-webkit-font-smoothing:antialiased}
 body.loading{overflow:hidden;height:100vh}
 
@@ -1035,6 +1037,7 @@ function openSite(){
   },350);
 }
 
+addEventListener('dragstart',function(e){e.preventDefault()});   /* pictures cannot be dragged away */
 var INTRO=2,MAIN=8,VIEWS=2,EXT=2,VS=INTRO+MAIN;
 var cur=0,target=0,p0=0,curP=0,curV=0,targetV=0,curX=0,targetX=0,W=document.documentElement.clientWidth,H=document.documentElement.clientHeight;
 function read(){p0=cl(scrollY/(INTRO*H));target=cl((scrollY-INTRO*H)/(MAIN*H));targetV=cl((scrollY-VS*H)/(VIEWS*H));targetX=cl((scrollY-(VS+VIEWS)*H)/(EXT*H))}

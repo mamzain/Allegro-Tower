@@ -407,7 +407,8 @@ body.mgcur,body.mgcur *{cursor:none!important}
 </style>
 
 <style id="mobile">
-html,body{touch-action:none;overscroll-behavior:none;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+html,body{touch-action:none;overscroll-behavior:none;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+img,video{-webkit-user-drag:none;-webkit-touch-callout:none}
 #cursor,.mg,.vnav,.hint{display:none!important}
 
 #sw{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:110;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;opacity:0;transition:opacity .5s;filter:drop-shadow(0 0 3px rgba(0,0,0,.8)) drop-shadow(0 1px 8px rgba(0,0,0,.6))}
@@ -2296,6 +2297,7 @@ if(!TOUCHMODE){
   addEventListener('touchcancel',function(e){var t=tfind(e);if(t)tEnd(tcv(t))},{capture:true,passive:true});
 }
 addEventListener('resize',function(){if(!tbOnly()){tbW=document.documentElement.clientWidth;tbH=document.documentElement.clientHeight}});   /* registered last on purpose */
+addEventListener('dragstart',function(e){e.preventDefault()});   /* pictures cannot be dragged away */
 window.__P='swipe';
 window.__dbgInfo=function(){return {tg:tg,animating:animating,stop0:stops()[0],touch:TOUCHMODE,vid:vid,trVid:trVid}};
 
