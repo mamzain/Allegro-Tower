@@ -72,7 +72,7 @@ body.loading .hint{opacity:0}
 .rail i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.3);transition:.4s}
 .rail i.on{background:var(--fg);transform:scale(1.6)}
 
-#views{opacity:0;visibility:hidden;z-index:6;pointer-events:none;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+#views{opacity:0;visibility:hidden;z-index:6;pointer-events:none;touch-action:none;user-select:none;-webkit-user-select:none}
 #views.on{pointer-events:auto}
 #views.grab{cursor:grabbing}
 .vbg{position:absolute;inset:0;background:var(--black)}
@@ -881,7 +881,7 @@ pPick(0);carFill();
 
 var stageEl=$('#stage'),planEl=$('#plan'),planCan=$('#planCan'),pctx=planCan.getContext('2d'),planBack=$('#planBack');
 var p3B=null,p3z=1,p3x=0,p3y=0,p3P=null,p3Br=true,p3BA=0,p3BrNow=1;   /* p3Br: the plan still breathes (a hint that it zooms) until the first pinch */   /* 3D plan: base placement, zoom, pan, pinch in progress */
-var planT=0,planGoal=0,planLast=0,PDUR=.8,planIm=[],planBm=[],planSize='',planBW=0,planBH=0,planShown=-1,planBusy=0,planWarmed=false,planTimer=0;
+var planT=0,planGoal=0,planLast=0,PDUR=.8,planIm=[],planBm=[],planSize='',planBW=0,planBH=0,planShown=-1,planBusy=0,planWarmed=false,planTimer=0,memPlan=false;
 function planPrep(){
   var dpr=.75,cw=Math.round(innerWidth*dpr),ch=Math.round(innerHeight*dpr);
   var bw=Math.min(1100,Math.max(cw,Math.round(ch*720/1072))),bh=Math.round(bw*1072/720),key=cw+'x'+ch+'|'+bw;
@@ -891,14 +891,13 @@ function planPrep(){
   if(planWarmed)planWarm();
 }
 function planGet(i){
-  if(planBm[i]!==undefined||planBusy>=3||i>=PN)return false;
-  var im=planIm[i];if(!im||!im.complete||!im.naturalWidth)return false;
+  if(planBm[i]!==undefined||planBusy>=3||i>=PN||!memPlan)return false;
+  var im=planIm[i];if(!im)return false;
   planBm[i]=0;planBusy++;var key=planSize,opt={resizeWidth:planBW,resizeHeight:planBH,resizeQuality:'low'};
 
-  var dec=im.decode?im.decode().catch(function(){}):Promise.resolve();
-  dec.then(function(){return createImageBitmap(im,opt)}).then(function(b){
+  createImageBitmap(im,opt).then(function(b){
     planBusy--;
-    if(key!==planSize){if(b.close)b.close();planNext();return}
+    if(key!==planSize||!memPlan){if(b.close)b.close();if(key===planSize)planBm[i]=undefined;planNext();return}
     planBm[i]=b;planNext();if(planWant&&flOn&&planReady())planGo();
   },function(){planBusy--;if(key===planSize)planBm[i]=null;planNext();if(planWant&&flOn&&planReady())planGo()});
   return true;
@@ -928,7 +927,7 @@ function planWarm(){
 function planReady(){for(var i=0;i<PN;i++)if((planBm[i]===undefined||planBm[i]===0)&&(planIm[i]||passOf(i,PN)===1))return false;return true}
 function planPct(){var n=0;for(var i=0;i<PN;i++)if(passOf(i,PN)===1&&planBm[i])n++;return Math.round(n/8*100)}
 var planSI=null;si('Plan 41.webp',function(u){toIm(u,null,function(im){planSI=im})});
-PLN.forEach(function(src,i){Q.add(src,6,passOf(i,PN),function(u,b,im){toIm(u,im,function(m){planIm[i]=m;if(planWarmed)planNext()})})});
+PLN.forEach(function(src,i){Q.add(src,6,passOf(i,PN),function(u,b,im){planIm[i]=b||im;if(planWarmed)planNext()})});   /* the small file is kept, not an opened picture */
 var planWant=false,planWantTm=0;
 function planGo(){planWant=false;clearTimeout(planWantTm);planLockY=scrollY;planGoal=1;carReset();carLast+=1200;p3z=1;p3x=0;p3y=0;p3Br=true}   /* every opening starts fresh at Apartment 01, the carousel playing */
 function planOpen(){
@@ -1288,7 +1287,7 @@ document.body.classList.add('loading');
    everything else follows through the queue, nearest first */
 /* the two scrubbed moves are picture sequences on a canvas (an iPhone cannot seek a video fast enough while you swipe) */
 function seqCanvas(c,dir,N,DUR,FW,FH,sec,ss){   /* FW x FH: size of the frames; ss: names of the stand-ins for the first and last frame */
-  var blobs=[],bms=[],busy=[],ct=0,ctx=c.getContext('2d'),lastKey='',lastC=-1,sized=false,R=5,sb=[];   /* a new canvas is 300x150 until the first picture sets its real size */
+  var blobs=[],bms=[],busy=[],ct=0,ctx=c.getContext('2d'),lastKey='',lastC=-1,sized=false,R=5,sb=[];   /* R: frames kept open on each side */   /* a new canvas is 300x150 until the first picture sets its real size */
   var CIB=ONLINE&&!!window.createImageBitmap&&!!window.fetch;   /* keep the small JPG files, decode only the ones near the current picture */
   function url(i){return dir+'Frame%20'+(i<10?'0':'')+i+'.webp'}
   function size(){if(!sized){sized=true;c.width=FW;c.height=FH}}
@@ -1299,7 +1298,7 @@ function seqCanvas(c,dir,N,DUR,FW,FH,sec,ss){   /* FW x FH: size of the frames; 
     for(var d=0;d<=R;d++){order.push(c0+d);if(d)order.push(c0-d)}
     var lo=c0,hi=c0;while(lo>=0&&!blobs[lo])lo--;while(hi<N&&!blobs[hi])hi++;   /* while frames are still missing: the nearest one on each side */
     order.push(lo,hi);
-    function far(i){return Math.abs(i-cur())>R+2&&i!==lo&&i!==hi}
+    function far(i){return Math.abs(i-cur())>(R?R+2:0)&&i!==lo&&i!==hi}
     order.forEach(function(i){
       if(i<0||i>=N||bms[i]||busy[i]||!blobs[i])return;
       busy[i]=1;
@@ -1324,6 +1323,7 @@ function seqCanvas(c,dir,N,DUR,FW,FH,sec,ss){   /* FW x FH: size of the frames; 
       toIm(u,im,function(m){bms[i]=m;size();draw(true)});
     });
   })(i);
+  c._rest=function(on){var n=on?0:5;if(n!==R){R=n;keep()}};   /* far from its section: only the current frame stays open */
   c._first=function(){var n=0,t=0;for(var i=0;i<N;i++)if(passOf(i,N)===1){t++;var e=Q.get(url(i));if(e.st==='ready'||e.st==='failed')n++}return n/t};
   Object.defineProperties(c,{
     duration:{get:function(){return sized?DUR:NaN}},
@@ -1682,8 +1682,7 @@ function views(t){
 
   if(!fullOpen)vpos=curV*(DATA.length-1);
 
-  var xDrag=!!(tg&&tg.ax==='x');   /* a finger is dragging the cards sideways: the card has not settled yet */
-  var key=[xDrag,vpos.toFixed(3),e1.toFixed(3),e2.toFixed(3),vg.toFixed(3),curX.toFixed(3),cardsUb.toFixed(3),W,H].join();
+  var key=[vpos.toFixed(3),e1.toFixed(3),e2.toFixed(3),vg.toFixed(3),curX.toFixed(3),cardsUb.toFixed(3),W,H].join();
   var same=(key===lastKey);lastKey=key;
   if(wm)lastKey='';
   if(!same||wm)panels.forEach(function(p,i){
@@ -1697,7 +1696,7 @@ function views(t){
     var slide=0;
     p.style.transform=(slide||away)?'translateX('+(slide-away)+'px)':'none';
     /* card picture placement is done by placeCards() so opening a card never shifts the picture */
-    pcs[i].classList.toggle('pshow',ad<.02&&vg>=1&&e2>=1&&curX<.02&&!xDrag);   /* text only on the selected card once it has settled; fades in/out in CSS */
+    pcs[i].classList.toggle('pshow',ad<.02&&vg>=1&&e2>=1&&curX<.02);   /* text only on the selected card once it has settled; fades in/out in CSS */
     vls[i].style.opacity=(1-a)*vg;
     vss[i].style.opacity=1-a;
     vbgs[i].style.opacity=Math.max(wm,1-ad);
@@ -1746,7 +1745,7 @@ function sunVidRun(on){
 var sunVidNo=false;   /* the phone refused to play (e.g. Low Power Mode): the sunset still is shown instead */
 /* a short silent run while the sunset picture rests, so the video is already decoding when its fade-in starts (starting a video in the middle of the zoom-out stutters) */
 function sunVidPrime(){
-  if(sunVidWarm||sunVidOn||!sunVid.src||sunVid.readyState<2)return;
+  if(sunVidWarm||sunVidOn||!sunVid.src||(sunVid.readyState<2&&!NOBLOB))return;   /* an iPhone only downloads a video that is playing */
   sunVidWarm=true;sunPriming=true;
   var p=sunVid.play();
   if(p&&p.then)p.then(function(){setTimeout(function(){sunPriming=false;if(!sunVidOn){sunVid.pause();try{sunVid.currentTime=0}catch(e){}}},400)},function(e){sunPriming=false;if(e&&(e.name==='NotAllowedError'||e.name==='NotSupportedError'))sunVidNo=true;else sunVidWarm=false});
@@ -1775,7 +1774,7 @@ function secNow(){   /* the section on screen, or the one you are on the way to 
   if(y<a0-(animating?-.02:.02))return 2;
   return y<=VS+VIEWS+.02?3:y<=VS+VIEWS+EXT+.02?4:5;
 }
-var sunStill=null;   /* the sunset video was not here yet when the move to the sunset began: the sunset picture stands in, the video fades in over it */
+var sunStill=null;   /* the sunset video could not be shown yet when the move to the sunset began: the sunset picture stands in, the video fades in over it */
 function sunLayer(){
   var x=curX;
   if(x>.02&&!planWarmed)planWarm();   /* the plan frames are prepared as soon as you start into the right street view, well before the floors */
@@ -1802,9 +1801,9 @@ function sunLayer(){
   var dl=Math.min(0,Math.max(W-dW,W/2-FOCUS.x*dW)),dt=Math.min(0,Math.max(H-dH,H/2-FOCUS.y*dH));
   var r1={l:dl-REG.ox*ke,t:dt-REG.oy*ke,w:SUNPX.w*ke,h:SUNPX.h*ke};
 
-  if(warm||sunStill===null)sunStill=!sunVid.getAttribute('src');
   var ex=ease(seg(x,0,.5)),sf=ease(seg(x,.5,.91)),pb=ease(seg(x,MOOD,1));
 
+  if(warm||sunStill===null)sunStill=!sunVidShown;else if(sunStill&&sf>=1&&sunVidShown)sunStill=false;   /* once the video covers it, the still goes */
   var k2=Math.max(W/SUNPX.w,H/SUNPX.h),r2={l:sunL(k2),t:0,w:SUNPX.w*k2,h:SUNPX.h*k2};
   r1=r2;
   function mix(p,q,k){return {l:lerp(p.l,q.l,k),t:lerp(p.t,q.t,k),w:lerp(p.w,q.w,k),h:lerp(p.h,q.h,k)}}
@@ -1838,29 +1837,36 @@ function sunLayer(){
 
 var sepEl=$('#sep'),sepCan=$('#sepCan'),sctx=sepCan.getContext('2d'),vt=0,vLast=0,VDUR=.8,seqBm=[],seqShown=-1;
 
-var seqIm=[],seqSize='';
+var seqIm=[],seqSize='',memSeq=false;
 function seqPrep(){
   var kk=Math.max(innerWidth/SUNPX.w,innerHeight/SUNPX.h)*(4096/4000)*Math.min(1.25,window.devicePixelRatio||1);
   var bw=Math.max(1,Math.round(1056*kk)),bh=Math.max(1,Math.round(1360*kk));
   if(bw+'x'+bh===seqSize)return;seqSize=bw+'x'+bh;
   sepCan.width=bw;sepCan.height=bh;seqShown=-1;
-  seqIm.forEach(function(im,i){if(im&&im.complete&&im.naturalWidth)seqBit(i,bw,bh)});
+  seqDrop();seqNext();
 }
-
-function seqBit(i,bw,bh){
-  var im=seqIm[i];
-  createImageBitmap(im,{resizeWidth:bw,resizeHeight:bh,resizeQuality:'high'}).then(function(b){
-
-    if(seqSize!==bw+'x'+bh){b.close();return}
-    var o=seqBm[i];seqBm[i]=b;if(o&&o.close&&o!==b)o.close();
-    if(i===seqShown)seqShown=-1;
-  },function(){if(seqSize===bw+'x'+bh)seqBm[i]=im});
+var seqBusy=0,seqOrd=SEQ.map(function(x,i){return i}).sort(function(a,b){return passOf(a,SEQN)-passOf(b,SEQN)||a-b});   /* coarse frames first */
+function seqDrop(){seqBm.forEach(function(b){if(b&&b.close)b.close()});seqBm=[]}
+function seqNext(){   /* opens the frames at screen size, three at a time, only near the floors */
+  for(var q=0;q<SEQN&&memSeq&&seqBusy<3;q++)if(seqIm[seqOrd[q]]&&seqBm[seqOrd[q]]===undefined)seqBit(seqOrd[q]);
+}
+function seqBit(i){
+  var im=seqIm[i],key=seqSize,z=key.split('x');seqBm[i]=0;seqBusy++;
+  function done(b,v){seqBusy--;if(key===seqSize&&memSeq){seqBm[i]=v;if(i===seqShown)seqShown=-1}else{if(b&&b.close)b.close();if(key===seqSize)seqBm[i]=undefined}seqNext()}
+  createImageBitmap(im,{resizeWidth:+z[0],resizeHeight:+z[1],resizeQuality:'high'}).then(function(b){done(b,b)},function(){done(null,im.naturalWidth?im:null)});
 }
 SEQ.forEach(function(src,i){
-  Q.add(src,5,passOf(i,SEQN),function(u,b,im){toIm(u,im,function(m){seqIm[i]=m;var z=seqSize.split('x');seqBit(i,+z[0],+z[1])})});
+  Q.add(src,5,passOf(i,SEQN),function(u,b,im){seqIm[i]=b||im;seqNext()});
 });
 seqPrep();
 
+/* an iPhone closes a page that keeps too many pictures open: each set of frames is open only around its own section */
+setInterval(function(){
+  var s=secNow(),q=s>=4&&s<7,p=s>=4&&s<9;
+  vid._rest(s>=3);trV._rest(s>=4);
+  if(q!==memSeq){memSeq=q;if(q)seqNext();else seqDrop()}
+  if(p!==memPlan){memPlan=p;if(!p){planBm.forEach(function(b){if(b&&b.close)b.close()});planBm=[]}else if(planWarmed)planNext()}
+},200);
 var seqTimer=0;function seqLater(){clearTimeout(seqTimer);seqTimer=setTimeout(seqPrep,300)}
 addEventListener('resize',function(){if(!tbOnly())seqLater()});
 
@@ -1970,6 +1976,7 @@ function wirePulse(p,ww,wh){
   var s2=seg(p,.78,1),settle=s2*(1-seg(p,.88,1));
   if(settle>0){c.globalAlpha=.55*settle;c.drawImage(wG2,pad,pad);c.globalAlpha=.4*settle;c.drawImage(wG,pad,pad)}
   c.globalAlpha=1;c.globalCompositeOperation='source-over';
+  T.width=T.height=E.width=E.height=0;   /* an iPhone keeps these in memory otherwise */
 }
 
 function planLayer(now){
@@ -2170,7 +2177,6 @@ function trLayer(t){
   if(trBg.style.opacity>.001&&trVid.readyState>=2)bgx.drawImage(trVid,0,0,128,72);
 }
 
-var SWG=2.4,SWS=1.7,SWX=2.4,FLICK=.45,GLIDE=260;
 /* the opening plays in steps, one per swipe: loading screen, logo + outline, aerial in, aerial played, front view */
 var fzRun=false,fzGoal=0,FZMS=[1500,1500,3500,3500];
 function fzList(){return [0,INTRO*H,(INTRO+MAIN*.30)*H,(INTRO+MAIN*TR0)*H,stops()[0]]}
@@ -2257,35 +2263,23 @@ function tDown(e){
   if(e.pointerType==='mouse'&&e.button!==0)return;
   if(document.body.classList.contains('loading')||pzOn||p3P)return;
   var now=performance.now(),z=tZone();
-  if(z==='page'){
-    if(animating&&!fzRun){++animId;animating=false;longRun=false;queued=0}
-    smOn=false;
-  }
-  var a=stops(),k=nearest(a,scrollY),free=scrollY<a[0]-6;
+  if(z==='page')smOn=false;   /* a running move carries on under the finger; only a real swipe changes it */
+  var a=stops(),free=scrollY<a[0]-6;
   tg={id:e.pointerId,x0:e.clientX,y0:e.clientY,s:scrollY,z:z,ax:'',mv:0,v:0,lx:e.clientX,ly:e.clientY,lt:now,free:free,
-      cards:!free&&k>=FS&&k<=FS+DATA.length-1};
+      k:animating&&!fzRun?goalStop:nearest(a,scrollY)};   /* k: the stop it rests on, or is on its way to */
   if(z==='plan'&&uiT>=1&&!intOpen&&p3z<=1.07){var cr=pCard.getBoundingClientRect();tg.card=e.clientY>=cr.top&&e.clientY<=cr.bottom;if(tg.card)carFinish()}   /* a finger on the card ends a running auto slide, so the swipe takes over at once */   /* started on the apartment card: a sideways drag moves the carousel */
 }
 function tMove(e){
   if(!tg||e.pointerId!==tg.id)return;
   var now=performance.now(),dx=e.clientX-tg.x0,dy=e.clientY-tg.y0;
   tg.mv=Math.max(tg.mv,Math.abs(dx),Math.abs(dy));
-  if(!tg.ax&&tg.mv>8)tg.ax=((tg.cards||tg.card)&&Math.abs(dx)>Math.abs(dy)*1.2)?'x':'y';
+  if(!tg.ax&&tg.mv>8)tg.ax=(tg.card&&Math.abs(dx)>Math.abs(dy)*1.2)?'x':'y';
   var f=tg.ax==='x'?-(e.clientX-tg.lx):-(e.clientY-tg.ly),dt=Math.max(1,now-tg.lt);
   if(tg.z==='plan'){
     if(tg.card&&tg.ax==='x'){carAuto=false;if(!carBusy)carPos(dx)}   /* the card follows the finger */
     else if(p3z>1.07&&tg.mv>4){p3x+=e.clientX-tg.lx;p3y+=e.clientY-tg.ly;p3Clamp();tg.pan=true}   /* zoomed in: one finger moves the plan */
   }
   tg.v=tg.v*.5+(f/dt)*.5;tg.lx=e.clientX;tg.ly=e.clientY;tg.lt=now;
-  if(tg.z!=='page'||!tg.ax)return;
-  if(tg.free||fzRun)return;   /* the opening plays on release, it does not follow the finger */
-  var sA=stops(),iL=FS+DATA.length-1,i0=nearest(sA,tg.s),mid=tg.s>sA[iL]+2&&tg.s<sA[iL+1]-2;
-  if(tg.ax==='y'&&(((i0===iL||mid)&&dy<0)||(i0===iL+1&&dy<0&&sunLocked())))return;   /* last card to sunset plays on release at its own pace; the sunset rests before the floors */
-  var a=stops(),d=tg.ax==='x'?-dx*SWX:-dy*(tg.free?SWG:SWS);
-  var y=tg.free?Math.max(0,Math.min(a[0],tg.s+d)):
-        (tg.ax==='x'&&tg.s>a[FS-1]&&tg.s<a[FS+DATA.length])?Math.max(a[FS],Math.min(a[FS+DATA.length-1],tg.s+d)):
-        Math.max(a[0],Math.min(a[a.length-1],tg.s+d));
-  if(Math.abs(y-scrollY)>=1)scrollTo(0,y);
 }
 function tEnd(e){
   if(!tg||e.pointerId!==tg.id)return;
@@ -2299,17 +2293,12 @@ function tEnd(e){
   var v=(performance.now()-t.lt>120)?0:t.v;
   if(t.z==='page'){
     var a=stops(),y=scrollY;
-    if(t.free||fzRun||y<a[0]-6){if(t.ax==='y'&&Math.abs(e.clientY-t.y0)>=30)fzGo(e.clientY<t.y0?1:-1);return}
-    if(t.ax==='y'&&e.clientY>t.y0+30&&nearest(a,t.s)===0){fzGo(-1,4);return}   /* swiping down from the front view plays the street move back */
-    var k=nearest(a,y),i0=nearest(a,t.s);
-    if(Math.abs(v)>FLICK){var dir=v>0?1:-1;if(k===i0)k=i0+dir;else if((a[k]-y)*dir<0)k+=dir}
-    if(t.ax==='x'&&t.s>a[FS-1]&&t.s<a[FS+DATA.length])k=Math.max(FS,Math.min(FS+DATA.length-1,k));
-    var iL=FS+DATA.length-1,midSun=t.s>a[iL]+2&&t.s<a[iL+1]-2;   /* midSun: the finger landed while the day-to-sunset move was still playing */
-    if((i0===iL||midSun)&&t.ax==='y'&&e.clientY<t.y0-30)k=iL+1;   /* a swipe up from the last card always goes to the sunset */
-    if((i0===iL||midSun)&&k>iL)k=iL+1;   /* one swipe from the last card stops on the sunset, never past it */
-    if(i0===iL+1&&k>i0&&sunLocked())k=i0;   /* just arrived on the sunset: it rests 1 s before the floors can start */
-    if(k<0){fzGo(-1,4);return}
-    goStop(Math.min(k,a.length-1));return;
+    var my=t.ly-t.y0,dir=my<0?1:-1,iS=FS+DATA.length;   /* iS: the sunset. The last finger position is used: a cancelled touch reports 0 */
+    if(Math.abs(my)<30||Math.abs(t.lx-t.x0)>Math.abs(my)){if(!animating&&!t.free)goStop(nearest(a,y));return}   /* too short, or sideways */
+    if(t.free||fzRun||y<a[0]-6){fzGo(dir);return}
+    if(t.k===0&&dir<0){fzGo(-1,4);return}   /* swiping down from the front view plays the street move back */
+    if(t.k===iS&&dir>0&&(animating||sunLocked())){if(!animating)goStop(iS);return}   /* one swipe stops on the sunset, which rests 1 s before the floors can start */
+    goStop(t.k+dir);return;
   }
   if(t.z==='plan'&&t.card&&t.ax==='x'){carRelease(e.clientX-t.x0,v);return}
   if(t.pan||(t.z==='plan'&&p3z>1.07))return;   /* while zoomed in, drags only move the plan */
@@ -2376,8 +2365,11 @@ function mJump(s){
           if(s==='ending')when(function(){return intSeq===7},function(){var go=function(){if(intSeq===7||intSeq===10){if(chPos<CH.length){chFwd(chPos+1);when(function(){return intSeq===10},function(){setTimeout(go,700)})}else finShow()}};setTimeout(go,700)})},800)})},1400)}})});
 }
 
+var frT=0;
 function frame(now){
   now=now||performance.now();
+  var fn=Math.min(15,Math.max(0,now-(frT||now))*.06);frT=now;   /* how many 1/60 s have passed: a busy phone draws fewer pictures but moves at the same speed */
+  function sm(k){return 1-Math.pow(1-k,fn)}
   if(!aerIt){aerIt={el:vid,k:'Timelapse Scrub.mp4',y:'0%',last:''}}
   if(W!==aerW||H!==aerH){aerW=W;aerH=H;mPlace(aerIt,55)}
   pgLast=scrollY/H;
@@ -2386,13 +2378,13 @@ function frame(now){
 
   if(atNow&&!atEnd&&frY<stops()[0]-3)arrivedAt=now;
   atEnd=atNow;frY=scrollY;
-  cur+=(target-cur)*.15;if(Math.abs(target-cur)<.00005)cur=target;
+  cur+=(target-cur)*sm(.15);if(Math.abs(target-cur)<.00005)cur=target;
 
   var goalV=cur>.97?targetV:0;
-  if(animating){curV+=(goalV-curV)*.5}else{curV+=(goalV-curV)*.22;if(Math.abs(goalV-curV)<.0002)curV=goalV}
+  if(animating){curV+=(goalV-curV)*sm(.5)}else{curV+=(goalV-curV)*sm(.22);if(Math.abs(goalV-curV)<.0002)curV=goalV}
   var goalX=curV>.98?targetX:0;
-  if(animating){curX+=(goalX-curX)*.5}else{curX+=(goalX-curX)*.22;if(Math.abs(goalX-curX)<.0002)curX=goalX}
-  curP+=(p0-curP)*.2;if(Math.abs(p0-curP)<.0005)curP=p0;
+  if(animating){curX+=(goalX-curX)*sm(.5)}else{curX+=(goalX-curX)*sm(.22);if(Math.abs(goalX-curX)<.0002)curX=goalX}
+  curP+=(p0-curP)*sm(.2);if(Math.abs(p0-curP)<.0005)curP=p0;
   var t=cur;
 
   var f1=1-ease(seg(curP,.25,.55));
@@ -2402,8 +2394,8 @@ function frame(now){
 
   var wp=ease(seg(curP,.45,.95));
   var wh=Math.min(H*.56,W*.8*1665/944),ww=wh*944/1665;
-  var wr=$('#wire');wr.style.cssText='left:'+(W/2-ww/2)+'px;top:'+(H*.70-wh)+'px;width:'+ww+'px;height:'+wh+'px;opacity:'+(1-ease(seg(t,.12,.28)))+';z-index:5;overflow:visible';
-  wirePulse(wp,ww,wh);
+  var wr=$('#wire');wr.style.cssText='left:'+(W/2-ww/2)+'px;top:'+(H*.70-wh)+'px;width:'+ww+'px;height:'+wh+'px;opacity:'+(1-ease(seg(t,.12,.28)))+';visibility:'+(t<.28?'visible':'hidden')+';z-index:5;overflow:visible';
+  if(t<.28)wirePulse(wp,ww,wh);else if(wKey){[wL,wG,wG2,wireCan].forEach(function(c){c.width=c.height=0});wKey=''}   /* behind us: its drawing surfaces are given back */
 
   $('#aerial').style.opacity=ease(seg(t,.04,.18));
   var dur=vid.duration;
