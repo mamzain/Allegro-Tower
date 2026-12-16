@@ -20,7 +20,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 :root{
   --black:#000;
@@ -557,21 +557,21 @@ img,video{-webkit-user-drag:none;-webkit-touch-callout:none}
   <div class="hint" id="hint"><div class="mouse"><b></b></div><span>Scroll</span></div>
 </div>
 
-<div class="logo" id="logoBox"><img id="logo" src="../Images/Allegro%20Logo.png" alt="Allegro - Artfully composed"></div>
+<div class="logo" id="logoBox"><img id="logo" src="../Images/Mobile/Allegro%20Logo.webp?v=1" alt="Allegro - Artfully composed"></div>
 
 <div id="stage" aria-live="off">
   <div id="aerial" class="layer"><canvas id="aerialVideo" role="img" aria-label="Timelapse from dusk to day over the city"></canvas><div class="dim"></div></div>
 
   <div id="tr" class="layer">
     <canvas id="trBg"></canvas>
-    <img id="trBgP" src="../Images/Mobile/Image%209-Day.jpg" alt="">
+    <img id="trBgP" data-u="../Images/Mobile/Image%209-Day.jpg" alt="">
     <div id="trBox"><canvas id="trVid"></canvas></div>
     <div class="dim" id="trDim"></div>
-    <img id="trHi" src="../Images/Mobile/Image%209-Day%2016-9.jpg" alt="">
-    <div id="trPBox"><img id="trPort" src="../Images/Mobile/Image%209-Day.jpg" alt=""></div>
+    <img id="trHi" data-u="../Images/Mobile/Image%209-Day%2016-9.jpg" alt="">
+    <div id="trPBox"><img id="trPort" data-u="../Images/Mobile/Image%209-Day.jpg" alt=""></div>
   </div>
 
-  <div id="wire" class="wire"><img id="wireImg" src="../Images/Allegro%20Outline.png" alt="Outline of the building" style="display:none"><canvas id="wireCan"></canvas></div>
+  <div id="wire" class="wire"><img id="wireImg" src="../Images/Mobile/Allegro%20Outline.webp?v=1" alt="Outline of the building" style="display:none"><canvas id="wireCan"></canvas></div>
 
   <div id="views" class="layer" aria-label="Street views: keep scrolling to move between the three views">
     <div class="vbg" id="vbg"></div>
@@ -583,7 +583,7 @@ img,video{-webkit-user-drag:none;-webkit-touch-callout:none}
     <div class="vdrag" id="vdrag"><span class="ar">&#8595;</span><span>Scroll to explore</span><span class="ar">&#8595;</span></div>
   </div>
 
-  <div id="sun" class="layer" aria-hidden="true"><img id="dayImg" src="../Images/Mobile/Image%202-Day.jpg" alt="" style="width:2048px;height:2048px"><img id="sunImg" src="../Images/Mobile/Image 2-Full%20Screen.jpg" alt="The right elevation at sunset" style="left:1250px;width:1670px;transform-origin:-1250px 0"><div id="sunVidW"><video id="sunVid" muted playsinline loop preload="auto" style="left:1250px;width:1670px;transform-origin:-1250px 0"></video></div></div>
+  <div id="sun" class="layer" aria-hidden="true"><img id="dayImg" data-u="../Images/Mobile/Image%202-Day.jpg" alt="" style="width:2048px;height:2048px"><img id="sunImg" data-u="../Images/Mobile/Image 2-Full%20Screen.jpg" alt="The right elevation at sunset" style="left:1250px;width:1670px;transform-origin:-1250px 0"><div id="sunVidW"><video id="sunVid" muted playsinline loop preload="auto" style="left:1250px;width:1670px;transform-origin:-1250px 0"></video></div></div>
 
   <div id="sep" class="layer" aria-hidden="true"><canvas id="sepCan"></canvas></div>
 
@@ -617,7 +617,7 @@ img,video{-webkit-user-drag:none;-webkit-touch-callout:none}
   <div class="cap" id="c1"><small>The tower</small><h2>A singular presence</h2><p>One tower, quietly composed amid the rhythm of the city.</p></div>
   <div class="cap" id="c2"><small>Draw closer</small><h2>Every curve, with intention</h2><p>Sculpted arches and sweeping balconies, composed to catch the light.</p></div>
 
-  <div id="mark" class="logo mark"><img src="../Images/Allegro%20Logo.png" alt="Allegro"></div>
+  <div id="mark" class="logo mark"><img src="../Images/Mobile/Allegro%20Logo.webp?v=1" alt="Allegro"></div>
   <nav class="rail" id="rail" aria-hidden="true"></nav>
 </div>
 
@@ -673,6 +673,100 @@ function ease(x){return x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2}
 function lerp(a,b,k){return a+(b-a)*k}
 function vis(t,a,b,f,last){f=f||.03;var i=seg(t,a,a+f),o=last?1:1-seg(t,b-f,b);return Math.min(i,o)}
 
+/* ---------- one queue for every phone picture, frame and video ----------
+   nearest section first; each file is fetched once and shared. Sections: 1 aerial, 2 bird move, 3 street views, 4 sunset, 5 floors,
+   6 plans, 7 interiors, 8 terrace, 8.5 play area, 9-12 chapters. Passes: 0 stand-in, 1 coarse frames and main pictures, 2-4 finer frames, loops, reverse moves */
+var ONLINE=/^https?:$/.test(location.protocol);
+var NOBLOB=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)||/^((?!chrome|android).)*safari/i.test(navigator.userAgent);   /* Safari and iPhone browsers cannot play a video from a blob address */
+var MV=1;   /* version of the phone pictures and videos: raise it (here and on the three ?v= in the page) whenever any file in Images/Mobile or MP4/Mobile is replaced */
+var PX='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+function mu(u){return ONLINE?u+'?v='+MV:u}
+function passOf(i,N){   /* 8 evenly spread frames first, then every 4th, every 2nd, all */
+  for(var k=0;k<8;k++)if(Math.round(k*(N-1)/7)===i)return 1;
+  return i%4===0?2:i%2===0?3:4;
+}
+var Q=(function(){
+  var L=[],M={},act=0,cur=1,going=false,soon=0,MAX=4;
+  function key(u){try{return decodeURIComponent(u)}catch(e){return u}}
+  function score(e){var d=e.sec-cur;return e.pass===0?-99:(d>=0?d*1.2:3-d*1.5)+e.pass}
+  function add(u,sec,pass,fn){
+    var k=key(u),e=M[k];
+    if(!e){e=M[k]={u:u,sec:sec,pass:pass,st:'waiting',tries:0,at:0,url:'',blob:null,im:null,fns:[]};L.push(e);later()}
+    if(fn){if(e.st==='ready')fn(e.url,e.blob,e.im);else e.fns.push(fn)}
+    return e;
+  }
+  function later(){if(!soon)soon=setTimeout(function(){soon=0;pump()},0)}
+  function pump(){
+    while(act<MAX+2){
+      var now=performance.now(),b=null,bs=1e9,busy=going&&bgBusy();
+      for(var i=0;i<L.length;i++){var e=L[i];
+        if(e.st!=='waiting'||e.at>now)continue;
+        if(!going&&!(e.sec===1&&e.pass===1))continue;                      /* until the site opens: only the opening frames */
+        if(busy&&e.pass>0&&Math.abs(e.sec-cur)>1.5)continue;               /* while you move, only this section and its neighbours */
+        var sc=score(e);if(sc<bs){bs=sc;b=e}}
+      if(!b||(act>=MAX&&!(b.pass>0&&Math.abs(b.sec-cur)<.5)))return;       /* 4 at once; the section on screen may always start one more */
+      run(b);
+    }
+  }
+  function run(e){
+    e.st='loading';act++;
+    function ok(url,blob,im){act--;e.st='ready';e.url=url;e.blob=blob;e.im=im;var f=e.fns;e.fns=[];f.forEach(function(g){try{g(url,blob,im)}catch(x){console.warn(x)}});later()}
+    function bad(){act--;e.tries++;if(e.tries<3){e.st='waiting';e.at=performance.now()+800*e.tries;setTimeout(later,800*e.tries+20)}else{e.st='failed';console.warn('Allegro: could not load '+e.u)}later()}
+    if(!ONLINE){if(/\.mp4$/.test(e.u)){ok(e.u);return}var im=new Image();im.onload=function(){ok(e.u,null,im)};im.onerror=bad;im.src=e.u;return}   /* opened from disk */
+    var ac=window.AbortController?new AbortController():null,tm=0;
+    function alive(){clearTimeout(tm);tm=setTimeout(function(){if(ac)ac.abort()},20000)}   /* nothing received for 20 s: try again */
+    alive();
+    fetch(mu(e.u),ac?{signal:ac.signal}:undefined).then(function(r){
+      if(!r.ok)throw new Error(r.status);
+      if(!r.body||!r.body.getReader)return r.blob();
+      var rd=r.body.getReader(),parts=[],type=r.headers.get('content-type')||'';
+      return (function next(){return rd.read().then(function(x){if(x.done)return new Blob(parts,{type:type});alive();parts.push(x.value);return next()})})();
+    }).then(function(b){clearTimeout(tm);ok(URL.createObjectURL(b),b,null)},function(){clearTimeout(tm);bad()});
+  }
+  function revive(all){L.forEach(function(e){if(e.st==='failed'&&(all||Math.abs(e.sec-cur)<.6)){e.st='waiting';e.tries=0;e.at=0}})}
+  addEventListener('online',function(){revive(true);later()});
+  return {add:add,
+    get:function(u){return M[key(u)]},
+    go:function(){if(going)return;going=true;var n=0;later();setInterval(function(){var c=secNow();if(c!==cur){cur=c;revive()}else if(++n%33===0)revive();pump()},300)},
+    info:function(){var o={section:cur,active:act};L.forEach(function(e){o[e.st]=(o[e.st]||0)+1});return o}};
+})();
+window.__Q=Q;
+/* tiny stand-in pictures: on screen until the real one has arrived */
+var SI={};
+['Image 9-Day.jpg','Image 9-Day 16-9.jpg','Image 5.jpg','Image 2-Day.jpg','Image 2-Full Screen.jpg','3D Plan-Keyed.png','Image 10-HD.jpg','Image 8-HD.jpg','Image 7-HD.jpg','Image 17-HD.jpg',
+ 'Interior-LivingRoom+Kitchen 01.jpg','Interior-LivingRoom+Kitchen 02.jpg','Interior-Bedroom 01.jpg','Interior-Bedroom 02.jpg','Interior-Bedroom 03.jpg','Interior-LivingRoom+Terrace 01.jpg','Interior-LivingRoom+Terrace 02.jpg','Interior-LivingRoom+Terrace 03.jpg',
+ 'Terrace Camera 01 - Web.mp4','CAM-Play Area - Web.mp4','Bird Frame 00.jpg','Bird Frame 61.jpg','Plan 41.jpg'].forEach(function(n){SI[n]=1});
+for(var pn=1;pn<=13;pn++)SI[pn+'.png']=1;
+function si(u,fn){   /* fn gets the stand-in of this file, if it has one */
+  var n;try{n=decodeURIComponent(u).split('/').pop()}catch(e){return}
+  if(SI[n])Q.add('../Images/Mobile/Stand-Ins/'+encodeURIComponent(n.replace(/\.\w+$/,'')).replace(/%2B/g,'+')+'.webp',0,0,fn);
+}
+function toIm(url,im,fn){if(im){fn(im);return}im=new Image();im.onload=function(){fn(im)};im.src=url}
+function pic(el,u,sec,pass){   /* shows the real picture if it is here, otherwise its stand-in until it arrives */
+  el.setAttribute('data-src',u);
+  var e=Q.add(u,sec,pass||1);
+  if(e.st==='ready'){el.src=e.url;return}
+  el.src=PX;
+  si(u,function(s){if(el.getAttribute('data-src')===u&&e.st!=='ready')el.src=s});
+  e.fns.push(function(url){
+    var im=new Image(),set=function(){if(el.getAttribute('data-src')===u)el.src=url};im.src=url;
+    if(im.decode)im.decode().then(set,set);else set();
+  });
+}
+function vidSet(v,u,sec,pass,fn){
+  v.setAttribute('data-src',u);
+  si(u,function(s){v.poster=s});
+  if(NOBLOB||!ONLINE){v.src=mu(u);return}                                  /* iPhone: the browser fetches videos itself */
+  Q.add(u,sec,pass,function(url){v.src=url;if(fn)fn()});
+}
+/* a move whose video has not arrived: wait a moment, then go on without it */
+function whenVid(v,play,skip){
+  if(v.getAttribute('src')){play();return}
+  var t=performance.now(),iv=setInterval(function(){
+    if(v.getAttribute('src')){clearInterval(iv);play()}else if(performance.now()-t>1200){clearInterval(iv);skip()}},60);
+}
+[['trHi',2],['trBgP',2],['trPort',2],['dayImg',3],['sunImg',4]].forEach(function(a){var e=document.getElementById(a[0]);pic(e,e.getAttribute('data-u'),a[1],1)});
+
 var DATA=[
   {key:'',k:'',h:'An elegant arrival',p:'Sculpted balconies rise above a welcoming entrance, framed by the canopy of the street.',src:'../Images/Mobile/Image 9-Day.jpg',op:'50% 30%',video:''},
   {key:'',k:'',h:'A calm beginning',p:'Mature greenery frames a facade of sculpted curves.',src:'../Images/Mobile/Image 5.jpg',op:'50% 6%',video:''},
@@ -686,11 +780,6 @@ var SEQN=60,SEQ=[];for(var q=0;q<SEQN;q++)SEQ.push('../MP4/Mobile/Tower%20Frames
 
 var PN=42,PLN=[];
 for(var pi=0;pi<PN;pi++)PLN.push('../MP4/Mobile/Plan%20Frames/Plan%20'+(pi<10?'0':'')+pi+'.jpg');
-
-var ASSETS=[
-  '../Images/Allegro%20Outline.png',
-  '../Images/Allegro%20Logo.png'
-].concat(DATA.map(function(d){return d.src}),[DATA[DATA.length-1].sunset],SEQ,['../Images/Mobile/Image 9-Day 16-9.jpg']);
 
 var logo=$('#logo'),box=$('#logoBox'),mark=$('#mark');
 function noLogo(){
@@ -751,7 +840,7 @@ function fillAt(r,i){
   cq(r,'piName').textContent=a.n;cq(r,'piType').textContent=a.ty.name;cq(r,'piLine').textContent=a.ty.line;
   cq(r,'piRooms').innerHTML=a.ty.rooms.map(function(x){return '<li><span>'+x[0]+'</span><i></i><b>'+x[1].toFixed(1)+' m&sup2;</b></li>'}).join('');
   cq(r,'piTotal').querySelector('b').textContent=a.total.toFixed(1)+' m\u00b2';
-  cq(r,'ptImg').src='../Images/Mobile/Plans/'+a.num+'.png';
+  pic(cq(r,'ptImg'),'../Images/Mobile/Plans/'+a.num+'.png',6,a.num===1?1:2);
   cq(r,'ptLab').innerHTML=a.n+'<span>'+a.ty.name+'</span>';
 }
 function pHigh(i){
@@ -790,8 +879,6 @@ function carRelease(dx,v){
 function carReset(){carRun++;carBusy=false;carDone=null;carAuto=true;pAct=-1;pPick(0,true);carFill();carPos(0);carLast=performance.now()}
 pPick(0);carFill();
 
-var PLPRE=[];
-function plPre(){if(PLPRE.length)return;APTS.forEach(function(a){var im=new Image();im.src='../Images/Mobile/Plans/'+a.num+'.png';PLPRE.push(im);if(im.decode)im.decode().catch(function(){})})}
 var stageEl=$('#stage'),planEl=$('#plan'),planCan=$('#planCan'),pctx=planCan.getContext('2d'),planBack=$('#planBack');
 var p3B=null,p3z=1,p3x=0,p3y=0,p3P=null,p3Br=true,p3BA=0,p3BrNow=1;   /* p3Br: the plan still breathes (a hint that it zooms) until the first pinch */   /* 3D plan: base placement, zoom, pan, pinch in progress */
 var planT=0,planGoal=0,planLast=0,PDUR=.8,planIm=[],planBm=[],planSize='',planBW=0,planBH=0,planShown=-1,planBusy=0,planWarmed=false,planTimer=0;
@@ -833,21 +920,23 @@ function preDecode(im){
 }
 function planWarm(){
   planWarmed=true;
-  if(!p3dImg.src)p3dImg.src='../Images/Mobile/3D%20Plan-Keyed.png';
-  preDecode(p3dImg);preDecode(ptImg);plPre();
-  if(!planIm.length)for(var i=0;i<PN;i++){var im=new Image();im.src=PLN[i];planIm.push(im)}   /* normally already downloaded by the opening loader */
-  planIm.forEach(function(im){im.onload=planNext});
+  if(!p3dImg.getAttribute('data-src'))pic(p3dImg,'../Images/Mobile/3D%20Plan-Keyed.png',6,1);
+  preDecode(p3dImg);preDecode(ptImg);
   planNext();
 }
-/* the plans only open once every transition frame is prepared, so the first click never lands on a black screen */
-function planReady(){for(var i=0;i<PN;i++)if(planBm[i]===undefined||planBm[i]===0)return false;return true}
+/* the plans open once the 8 coarse frames, and every other frame already downloaded, are prepared, so the first click never lands on a black screen */
+function planReady(){for(var i=0;i<PN;i++)if((planBm[i]===undefined||planBm[i]===0)&&(planIm[i]||passOf(i,PN)===1))return false;return true}
+function planPct(){var n=0;for(var i=0;i<PN;i++)if(passOf(i,PN)===1&&planBm[i])n++;return Math.round(n/8*100)}
+var planSI=null;si('Plan 41.jpg',function(u){toIm(u,null,function(im){planSI=im})});
+PLN.forEach(function(src,i){Q.add(src,6,passOf(i,PN),function(u,b,im){toIm(u,im,function(m){planIm[i]=m;if(planWarmed)planNext()})})});
 var planWant=false,planWantTm=0;
 function planGo(){planWant=false;clearTimeout(planWantTm);planLockY=scrollY;planGoal=1;carReset();carLast+=1200;p3z=1;p3x=0;p3y=0;p3Br=true}   /* every opening starts fresh at Apartment 01, the carousel playing */
 function planOpen(){
   if(planGoal||planT>0||!flOn)return;
   planWarm();
   if(planReady()){planGo();return}
-  if(!planWant){planWant=true;planWantTm=setTimeout(function(){var go=planWant&&flOn;planWant=false;if(go)planGo()},5000)}   /* never waits more than 5 s; a click is forgotten if you have left the floors */
+  if(!planWant){planWant=true;(function msg(){if(!planWant||!flOn)return;$('#resHint').textContent='Opening the plans '+planPct()+'%';setTimeout(msg,150)})();
+    planWantTm=setTimeout(function(){var go=planWant&&flOn;planWant=false;if(go)planGo()},5000)}   /* never waits more than 5 s; a click is forgotten if you have left the floors */
 }
 function planClose(){if(planGoal||planT>0){planGoal=0}}
 planBack.onclick=planClose;
@@ -876,25 +965,25 @@ var CH=[
  {t:'CAM-Sunset to night transition',s:'36f',i:'Image 17-HD.jpg',v:'CAM-Night View - Web.mp4',p:'Where the night comes alive',x:50,gap:1100}
 ],CHV=[],chPos=0,chBuilt=false,chLastK=0;
 
-function chVPlay(v){if(!v)return;v.classList.add('on');var p=v.play();if(p&&p.catch)p.catch(function(){v.classList.remove('on')})}
-function chVStop(v,rewind){if(!v)return;v.pause();v.classList.remove('on');if(rewind){try{v.currentTime=0}catch(x){}}}
-function chVid(src,z){
+function chVPlay(v){if(!v)return;v._want=true;if(!v.getAttribute('src'))return;v.classList.add('on');var p=v.play();if(p&&p.catch)p.catch(function(){v.classList.remove('on')})}
+function chVStop(v,rewind){if(!v)return;v._want=false;v.pause();v.classList.remove('on');if(rewind){try{v.currentTime=0}catch(x){}}}
+function chVid(src,z,sec,pass){
   var v=document.createElement('video');v.className='chV';v.muted=true;v.setAttribute('muted','');v.playsInline=true;v.setAttribute('playsinline','');
-  v.preload='auto';v.style.zIndex=z;v.src=src;intEl.appendChild(v);return v;
+  v.preload='auto';v.style.zIndex=z;vidSet(v,src,sec,pass);intEl.appendChild(v);return v;
 }
 function chBuild(){
   if(chBuilt)return;chBuilt=true;
   CH.forEach(function(d,k){
     var z=24+k*3,m='../MP4/Mobile/'+encodeURI(d.t);
-    var f=chVid(m+'%20-%20'+d.s+'.mp4',z);
+    var f=chVid(m+'%20-%20'+d.s+'.mp4',z,9+k,1);
     var sc=document.createElement('div');sc.className='chS';sc.style.zIndex=z+1;
-    sc.innerHTML='<img src="../Images/Mobile/'+encodeURI(d.i)+'" alt="" decoding="async">'+
-      (d.v?'<video src="../MP4/Mobile/'+encodeURI(d.v)+'" muted playsinline loop preload="auto"></video>':'');
+    sc.innerHTML='<img alt="" decoding="async">'+(d.v?'<video muted playsinline loop preload="auto"></video>':'');
+    pic(sc.firstChild,'../Images/Mobile/'+encodeURI(d.i),9+k,1);
     intEl.appendChild(sc);
 
     var tx=document.createElement('div');tx.className='chT'+(d.dk?' dk':'');tx.style.zIndex=37;tx.innerHTML='<p>'+d.p+'</p>';intEl.appendChild(tx);
-    var sv=sc.querySelector('video');if(sv){sv.muted=true;sv.playsInline=true}
-    var r=chVid(m+'%20-%20'+d.s+'%20Reverse.mp4',z+2);
+    var sv=sc.querySelector('video');if(sv){sv.muted=true;sv.playsInline=true;vidSet(sv,'../MP4/Mobile/'+encodeURI(d.v),9+k,2,function(){if(sv._want)chVPlay(sv)})}
+    var r=chVid(m+'%20-%20'+d.s+'%20Reverse.mp4',z+2,9+k,4);
     CHV.push({f:f,sc:sc,img:sc.querySelector('img'),vid:sv,txt:tx,r:r});
   });
 }
@@ -906,10 +995,13 @@ function txtEarly(v,ok,fn){
 }
 function chPlay(v,land){
   v.onended=v.onerror=land;
-  try{v.currentTime=0}catch(x){}
-  v.classList.add('on');
-  var p=v.play();if(p&&p.catch)p.catch(land);
   intSeqTm=setTimeout(land,10000);
+  whenVid(v,function(){
+    if(intSeq!==9)return;
+    try{v.currentTime=0}catch(x){}
+    v.classList.add('on');
+    var p=v.play();if(p&&p.catch)p.catch(land);
+  },land);
 }
 
 function chFwd(k){
@@ -933,7 +1025,7 @@ function chFwd(k){
 
     var pic=s.img.decode?s.img.decode():Promise.resolve();
     pic.then(function(){
-      if(!s.vid||s.vid.readyState>=2)return show();
+      if(!s.vid||!s.vid.getAttribute('src')||s.vid.readyState>=2)return show();
       s.vid.addEventListener('loadeddata',show,{once:true});setTimeout(show,1500);
     },show);
   });
@@ -995,7 +1087,11 @@ var PLAYX=62,mItems=[],mLW=0,mLH=0;
 var MC={"Timelapse Scrub.mp4":{"W0":1920,"H0":1080,"L":650,"cw":738},"CAM-Aerial Sunrise - Web.mp4":{"W0":1920,"H0":1080,"L":650,"cw":738},"CAM-Bird Daytime - Web.mp4":{"W0":1884,"H0":1096,"L":560,"cw":820},"CAM-Street View Front - Web.mp4":{"W0":1884,"H0":1096,"L":560,"cw":820},"1st Transition Bird to Human-Scrub.mp4":{"W0":1884,"H0":1096,"L":560,"cw":820},"CAM-Retail - Web.mp4":{"W0":1928,"H0":1072,"L":890,"cw":732},"CAM-Building Sunset - Web.mp4":{"W0":1928,"H0":1072,"L":548,"cw":732},"CAM-Night View - Web.mp4":{"W0":1928,"H0":1072,"L":598,"cw":732},"CAM-Play Area - Web.mp4":{"W0":1928,"H0":1072,"L":744,"cw":732},"Terrace Camera 01 - Web.mp4":{"W0":1920,"H0":1070,"L":594,"cw":732},"CAM-Building Sunset Street View - Web.mp4":{"W0":1928,"H0":1072,"L":588,"cw":786},"CAM-Play area up to building transition - 1s.mp4":{"W0":1928,"H0":1072,"L":462,"cw":1014},"CAM-Play area up to building transition - 1s Reverse.mp4":{"W0":1928,"H0":1072,"L":462,"cw":1014},"CAM-Up to building to retail transition - 1s.mp4":{"W0":1928,"H0":1072,"L":462,"cw":1160},"CAM-Up to building to retail transition - 1s Reverse.mp4":{"W0":1928,"H0":1072,"L":462,"cw":1160},"CAM-Retail to building zoom out transition - 1s.mp4":{"W0":1928,"H0":1072,"L":548,"cw":1074},"CAM-Retail to building zoom out transition - 1s Reverse.mp4":{"W0":1928,"H0":1072,"L":548,"cw":1074},"CAM-Sunset to night transition - 36f.mp4":{"W0":1928,"H0":1072,"L":548,"cw":782},"CAM-Sunset to night transition - 36f Reverse.mp4":{"W0":1928,"H0":1072,"L":548,"cw":782},"Terrace to Playarea Transition - 36f.mp4":{"W0":1928,"H0":1072,"L":598,"cw":878},"Terrace to Playarea Transition - 36f Reverse.mp4":{"W0":1928,"H0":1072,"L":598,"cw":878},"Interior to Balcony Transition - 1s.mp4":{"W0":1928,"H0":1072,"L":598,"cw":732},"Interior to Balcony Transition - 1s Reverse.mp4":{"W0":1928,"H0":1072,"L":598,"cw":732},"Image 10-HD.jpg":{"W0":2752,"H0":1536,"L":664,"cw":1040},"Image 8-HD.jpg":{"W0":2752,"H0":1536,"L":1274,"cw":1038},"Image 7-HD.jpg":{"W0":2752,"H0":1536,"L":786,"cw":1040},"Image 17-HD.jpg":{"W0":2752,"H0":1536,"L":856,"cw":1038},"Image 2-Full Screen.jpg":{"W0":4096,"H0":2286,"L":1250,"cw":1670},"Image 2-Day.jpg":{"W0":2048,"H0":2048,"L":0,"cw":2048},"Image 9-Day.jpg":{"W0":1600,"H0":2000,"L":0,"cw":1600},"Image 5.jpg":{"W0":1500,"H0":1500,"L":0,"cw":1500},"Image 9-Day 16-9.jpg":{"W0":1672,"H0":941,"L":508,"cw":704},"3D Plan-Keyed.png":{"W0":2048,"H0":1536,"L":0,"cw":2048}};
 
 function mp(k,x){var c=MC[k];if(!c)return x;var v=c.H0*W/H;if(c.cw<=v+1)return 50;return Math.max(0,Math.min(100,((c.W0-v)*x/100-c.L)/(c.cw-v)*100))}
-function mKey(el){try{return decodeURIComponent((el.getAttribute('src')||el.currentSrc||'').split('/').pop())}catch(e){return ''}}
+function mKey(el){   /* the file's name as listed in MC, whatever its version number or lighter format */
+  var n;try{n=decodeURIComponent((el.getAttribute('data-src')||el.getAttribute('src')||el.currentSrc||'').split('?')[0].split('/').pop())}catch(e){return ''}
+  if(!MC[n]&&/\.webp$/.test(n)){var b=n.slice(0,-5);n=MC[b+'.jpg']?b+'.jpg':MC[b+'.png']?b+'.png':n}
+  return n;
+}
 function mAdd(el,a,b,y){if(!el)return;mItems.push({el:el,k:mKey(el),a:a,b:b==null?a:b,y:y||'50%',last:''})}
 function mPlace(it,x){var t=mp(it.k,x).toFixed(2)+'% '+it.y;if(t!==it.last){it.last=t;it.el.style.objectPosition=t}}
 function mCrops(){
@@ -1014,20 +1110,26 @@ function mCrops(){
     requestAnimationFrame(tick);
   })();
 }
+var INTV=[['intV1','Interior to Balcony Transition - 1s.mp4',8,1],['intV2','Terrace Camera 01 - Web.mp4',8,1],['intV4','Interior to Balcony Transition - 1s Reverse.mp4',8,4],
+  ['intV5','Terrace to Playarea Transition - 36f.mp4',8.5,1],['intV6','CAM-Play Area - Web.mp4',8.5,1],['intV7','Terrace to Playarea Transition - 36f Reverse.mp4',8.5,4]];
+function intLoop(v,fail){   /* a resting loop: its stand-in shows until the video is here */
+  v.loop=true;v.classList.add('on');if(!v.getAttribute('src'))return;
+  var q=v.play();if(q&&q.catch)q.catch(fail||function(){});
+}
 function intSrc(n){return '../Images/Mobile/Interiors%20Web/'+encodeURI(n)+'.jpg'}
 function intBuild(){
   if(intBuilt)return;intBuilt=true;
   INT.forEach(function(d,i){
     var e=document.createElement('div');e.className='islide';e.style.zIndex=i+1;
-    e.innerHTML='<img src="'+intSrc(d.f)+'" alt=""><div class="icap"><div class="k">'+d.k+'</div><p class="p">'+d.p+'</p></div>';
+    e.innerHTML='<img alt=""><div class="icap"><div class="k">'+d.k+'</div><p class="p">'+d.p+'</p></div>';
+    pic(e.firstChild,intSrc(d.f),7+i*.1,1);
     intSl.appendChild(e);INTSL.push(e);
     var t=document.createElement('i');t.onclick=function(){intGo(i,true)};intTk.appendChild(t);
   });
-  pPeek.firstChild.style.backgroundImage='url("'+intSrc(INT[INT.length-1].f)+'")';
-  intV1.src='../MP4/Mobile/Interior%20to%20Balcony%20Transition%20-%201s.mp4';intV2.src='../MP4/Mobile/Terrace%20Camera%2001%20-%20Web.mp4';
-  intV4.src='../MP4/Mobile/Interior%20to%20Balcony%20Transition%20-%201s%20Reverse.mp4';
-  intV5.src='../MP4/Mobile/Terrace%20to%20Playarea%20Transition%20-%2036f.mp4';intV6.src='../MP4/Mobile/CAM-Play%20Area%20-%20Web.mp4';
-  intV7.src='../MP4/Mobile/Terrace%20to%20Playarea%20Transition%20-%2036f%20Reverse.mp4';
+  (function(u){function bg(x){pPeek.firstChild.style.backgroundImage='url("'+x+'")'}
+    var e=Q.add(u,7.7,1);si(u,function(x){if(e.st!=='ready')bg(x)});Q.add(u,7.7,1,bg)})(intSrc(INT[INT.length-1].f));
+  INTV.forEach(function(a){vidSet($('#'+a[0]),'../MP4/Mobile/'+encodeURI(a[1]),a[2],a[3],
+    a[0]==='intV2'?function(){if(intSeq===2||intSeq===3)intLoop(intV2)}:a[0]==='intV6'?function(){if(intSeq===7)intLoop(intV6)}:null)});
   chBuild();
   mCrops();
   pPeek.onclick=function(){intShow(true)};
@@ -1054,14 +1156,12 @@ function intPlayStart(){
   intV5.onerror=intV6.onerror=fail;
   intSeqTm=setTimeout(fail,30000);
   intV5.currentTime=0;intV6.currentTime=0;
-  intV5.classList.add('on');
-  var p=intV5.play();if(p&&p.catch)p.catch(fail);
+  whenVid(intV5,function(){if(intSeq!==6)return;intV5.classList.add('on');var p=intV5.play();if(p&&p.catch)p.catch(fail)},function(){if(intV5.onended)intV5.onended()});
   txtEarly(intV5,function(){return intSeq===6},function(){$('#intEnd2').classList.add('on')});
   intV5.onended=function(){
     if(intSeq!==6)return;
     intSeq=7;clearTimeout(intSeqTm);intStepT=performance.now();
-    intV6.loop=true;intV6.classList.add('on');
-    var q=intV6.play();if(q&&q.catch)q.catch(fail);
+    intLoop(intV6,fail);
     intV2.pause();
     setTimeout(function(){if(intSeq===7){intV5.classList.remove('on');$('#intEnd2').classList.add('on')}},300);
     intEl.classList.add('done');
@@ -1075,8 +1175,8 @@ function intPlayBack(){
   function fail(){if(intSeq===8)intPlayBackDone()}
   intV7.onerror=fail;
   intSeqTm=setTimeout(fail,30000);
-  intV7.currentTime=0;intV7.classList.add('on');
-  var q=intV7.play();if(q&&q.catch)q.catch(fail);
+  intV7.currentTime=0;
+  whenVid(intV7,function(){if(intSeq!==8)return;intV7.classList.add('on');var q=intV7.play();if(q&&q.catch)q.catch(fail)},fail);
   txtEarly(intV7,function(){return intSeq===8},function(){$('#intEnd').classList.remove('off');$('#intEnd').classList.add('on')});
   intV7.onended=intPlayBackDone;
 }
@@ -1084,7 +1184,7 @@ function intPlayBackDone(){
   clearTimeout(intSeqTm);
   [intV5,intV6,intV7].forEach(function(v){v.pause();v.onended=v.onerror=null;v.classList.remove('on')});
   $('#intEnd2').classList.remove('on');$('#intEnd').classList.remove('off');$('#intEnd').classList.add('on');
-  intV2.classList.add('on');intV2.loop=true;var r=intV2.play();if(r&&r.catch)r.catch(function(){});
+  intLoop(intV2);
   intSeq=3;intStepT=performance.now();intEl.classList.add('done');
   setTimeout(function(){if(intSeq===3)[intV5,intV6,intV7].forEach(function(v){try{v.currentTime=0}catch(x){}})},400);
 }
@@ -1097,15 +1197,13 @@ function intSeqStart(){
   intV1.currentTime=0;intV2.currentTime=0;
   intV1.onerror=intV2.onerror=fail;
   clearTimeout(intSeqTm);intSeqTm=setTimeout(fail,30000);
-  intV1.classList.add('on');
-  var p=intV1.play();if(p&&p.catch)p.catch(fail);
+  whenVid(intV1,function(){if(intSeq!==1)return;intV1.classList.add('on');var p=intV1.play();if(p&&p.catch)p.catch(fail)},function(){if(intV1.onended)intV1.onended()});
   txtEarly(intV1,function(){return intSeq===1},function(){$('#intEnd').classList.add('on')});
   intV1.onended=function(){
     if(intSeq!==1)return;
-    intSeq=2;intV2.classList.add('on');
-    var q=intV2.play();if(q&&q.catch)q.catch(fail);
+    intSeq=2;intLoop(intV2,fail);
     $('#intEnd').classList.add('on');
-    intV2.loop=true;intSeqDone();
+    intSeqDone();
   };
 }
 
@@ -1117,8 +1215,7 @@ function intSeqBack(){
   intV4.onerror=fail;
   intSeqTm=setTimeout(fail,30000);
   intV4.currentTime=0;intV4.playbackRate=1;
-  intV4.classList.add('on');
-  var q=intV4.play();if(q&&q.catch)q.catch(fail);
+  whenVid(intV4,function(){if(intSeq!==5)return;intV4.classList.add('on');var q=intV4.play();if(q&&q.catch)q.catch(fail)},function(){if(intSeq===5){intSeqReset();intStepT=performance.now()}});
   intV4.onended=function(){intSeqReset();intStepT=performance.now()};
 }
 function intShow(on){
@@ -1185,34 +1282,33 @@ addEventListener('keydown',function(e){
 var rail=$('#rail');for(var r=0;r<4;r++)rail.appendChild(document.createElement('i'));
 
 window.__P='loader';
-var loaded=0,shown=0,opened=false,t0=performance.now(),MIN=2600,MAXWAIT=30000,vid=$('#aerialVideo'),trV=$('#trVid');
-var ONLINE=/^https?:$/.test(location.protocol);
-var NOBLOB=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)||/^((?!chrome|android).)*safari/i.test(navigator.userAgent);   /* Safari and iPhone browsers cannot play a video from a blob address */
+var loaded=0,shown=0,opened=false,t0=performance.now(),MIN=2000,MAXWAIT=8000,vid=$('#aerialVideo'),trV=$('#trVid');
 document.body.classList.add('loading');
-/* the first stretch of the tour (everything up to the plans transition) is loaded in full before the site opens:
-   the two scrubbed videos are fetched whole (so any frame is there the moment you scroll to it), then the pictures,
-   the tower frames, the plan frames and the 3D plan. The bar shows real progress, weighted by file size (MB). */
+/* the site opens as soon as its first scene is here: logo, outline and 8 frames of the aerial move. The bar counts only those;
+   everything else follows through the queue, nearest first */
 /* the two scrubbed moves are picture sequences on a canvas (an iPhone cannot seek a video fast enough while you swipe) */
-function seqCanvas(c,dir,N,DUR){
-  var blobs=[],bms=[],busy=[],got=0,ct=0,ctx=c.getContext('2d'),lastKey='',lastC=-1,onProg=null,sized=false,R=5;   /* a new canvas is 300x150 until the first picture sets its real size */
+function seqCanvas(c,dir,N,DUR,FW,FH,sec,ss){   /* FW x FH: size of the frames; ss: names of the stand-ins for the first and last frame */
+  var blobs=[],bms=[],busy=[],ct=0,ctx=c.getContext('2d'),lastKey='',lastC=-1,sized=false,R=5,sb=[];   /* a new canvas is 300x150 until the first picture sets its real size */
   var CIB=ONLINE&&!!window.createImageBitmap&&!!window.fetch;   /* keep the small JPG files, decode only the ones near the current picture */
   function url(i){return dir+'Frame%20'+(i<10?'0':'')+i+'.jpg'}
-  function done(){got++;if(onProg)onProg(got/N)}
-  function size(w,h){if(!sized){sized=true;c.width=w;c.height=h}}
+  function size(){if(!sized){sized=true;c.width=FW;c.height=FH}}
   function cur(){return Math.max(0,Math.min(N-1,Math.round(ct/(DUR-.05)*(N-1))))}
   function keep(){
     if(!CIB)return;
     var c0=cur(),order=[];
     for(var d=0;d<=R;d++){order.push(c0+d);if(d)order.push(c0-d)}
+    var lo=c0,hi=c0;while(lo>=0&&!blobs[lo])lo--;while(hi<N&&!blobs[hi])hi++;   /* while frames are still missing: the nearest one on each side */
+    order.push(lo,hi);
+    function far(i){return Math.abs(i-cur())>R+2&&i!==lo&&i!==hi}
     order.forEach(function(i){
       if(i<0||i>=N||bms[i]||busy[i]||!blobs[i])return;
       busy[i]=1;
-      createImageBitmap(blobs[i]).then(function(b){busy[i]=0;if(Math.abs(i-cur())>R+2){if(b.close)b.close();return}bms[i]=b;size(b.width,b.height);draw(true)},function(){busy[i]=0});
+      createImageBitmap(blobs[i]).then(function(b){busy[i]=0;if(far(i)){if(b.close)b.close();return}bms[i]=b;size();draw(true)},function(){busy[i]=0});
     });
-    for(var i=0;i<N;i++)if(bms[i]&&Math.abs(i-c0)>R+2){if(bms[i].close)bms[i].close();bms[i]=null}
+    for(var i=0;i<N;i++)if(bms[i]&&far(i)){if(bms[i].close)bms[i].close();bms[i]=null}
   }
   function ok(b){return !!b&&(b.width>0||b.naturalWidth>0)}
-  function near(i){for(var d=0;d<N;d++){if(ok(bms[i-d]))return bms[i-d];if(ok(bms[i+d]))return bms[i+d]}return null}
+  function near(i){for(var d=0;d<N;d++){if(ok(bms[i-d]))return bms[i-d];if(ok(bms[i+d]))return bms[i+d]}return i<N/2?(sb[0]||sb[1]):(sb[1]||sb[0])}
   function draw(force){
     if(!sized)return;
     var f=Math.max(0,Math.min(N-1,ct/(DUR-.05)*(N-1))),i=Math.floor(f),k=f-i,key=i+':'+Math.round(k*12);
@@ -1221,13 +1317,14 @@ function seqCanvas(c,dir,N,DUR){
     ctx.globalAlpha=1;ctx.drawImage(a,0,0,c.width,c.height);
     if(a===bms[i]&&k>.04&&i+1<N&&ok(bms[i+1])){ctx.globalAlpha=k;ctx.drawImage(bms[i+1],0,0,c.width,c.height);ctx.globalAlpha=1}
   }
+  (ss||[]).forEach(function(n,k){si(n,function(u){toIm(u,null,function(im){sb[k]=im;size();draw(true)})})});
   for(var i=0;i<N;i++)(function(i){
-    if(CIB){fetch(url(i)).then(function(r){if(!r.ok)throw new Error(r.status);return r.blob()}).then(function(b){blobs[i]=b;done();keep()},function(){console.warn('Allegro: could not load '+url(i));done()});return}
-    var im=new Image();
-    im.onload=function(){bms[i]=im;size(im.naturalWidth,im.naturalHeight);done();draw(true)};
-    im.onerror=function(){console.warn('Allegro: could not load '+im.src);done()};
-    im.src=url(i);
+    Q.add(url(i),sec,passOf(i,N),function(u,b,im){
+      if(CIB&&b){blobs[i]=b;keep();return}
+      toIm(u,im,function(m){bms[i]=m;size();draw(true)});
+    });
   })(i);
+  c._first=function(){var n=0,t=0;for(var i=0;i<N;i++)if(passOf(i,N)===1){t++;var e=Q.get(url(i));if(e.st==='ready'||e.st==='failed')n++}return n/t};
   Object.defineProperties(c,{
     duration:{get:function(){return sized?DUR:NaN}},
     readyState:{get:function(){return sized?4:0}},
@@ -1238,60 +1335,14 @@ function seqCanvas(c,dir,N,DUR){
     currentTime:{get:function(){return ct},set:function(v){ct=+v||0;var k=cur();if(k!==lastC){lastC=k;keep()}draw(false)}}
   });
   c._seq=true;c._woke=true;c.play=function(){return Promise.resolve()};c.pause=function(){};
-  c._onProg=function(fn){onProg=fn;fn(got/N)};
   return c;
 }
-seqCanvas(vid,'../MP4/Mobile/Aerial%20Frames/',62,5.08);   /* 0,2,...,120 plus the true last frame 121 */
-seqCanvas(trV,'../MP4/Mobile/Bird%20Frames/',62,5.08);
-var LV={a:{el:vid,f:0,w:5.8},b:{el:trV,f:0,w:4.9}};
-var W_IMG=6.4,W_PLAN=2.6,W_3D=1.4,planLoaded=0,p3dLoaded=0;
-function fetchProg(url,cb,sig){
-  return fetch(url,sig?{signal:sig}:undefined).then(function(r){
-    if(!r.ok)throw new Error(r.status);
-    var tot=+r.headers.get('content-length')||0,type=r.headers.get('content-type')||'video/mp4';
-    if(!r.body||!r.body.getReader||!tot)return r.blob();
-    var rd=r.body.getReader(),parts=[],got=0;
-    return (function pump(){return rd.read().then(function(x){
-      if(x.done)return new Blob(parts,{type:type});
-      parts.push(x.value);got+=x.value.length;cb(Math.min(.98,got/tot));return pump();
-    })})();
-  });
-}
-function loadVideo(g){g.el._onProg(function(f){g.f=f})}
-function loadVideoOld(g){
-  var el=g.el,attached=false;
-  function ready(){g.f=1}
-  function direct(){if(attached)return;attached=true;el.src=g.u;['loadeddata','loadedmetadata','canplay','error'].forEach(function(t){el.addEventListener(t,ready,{once:true})})}
-  if(!ONLINE||NOBLOB){direct();return}   /* opened from disk: the browser reads the file itself */
-  var ac=window.AbortController?new AbortController():null;g.stop=function(){if(ac)ac.abort()};   /* used by the time cap */
-  fetchProg(g.u,function(f){g.f=f},ac&&ac.signal).then(function(b){
-    if(attached)return;attached=true;
-    /* the bytes are already here, so metadata is enough (iPhones often load nothing more until the video plays) */
-    ['loadeddata','loadedmetadata','canplay','error'].forEach(function(t){el.addEventListener(t,ready,{once:true})});
-    el.src=URL.createObjectURL(b);g.f=.99;
-  },function(){direct()});   /* a failed or stopped download falls back to the normal way */
-}
-loadVideo(LV.a);loadVideo(LV.b);
-ASSETS.forEach(function(src){
-  var im=new Image();
-  im.onload=function(){loaded++};
-  im.onerror=function(){loaded++;console.warn('Allegro: could not load '+src)};
-  im.src=src;
-});
-PLN.forEach(function(src,i){
-  var im=new Image();im.onload=im.onerror=function(){planLoaded++};im.src=src;planIm[i]=im;   /* kept: the plans warm-up reuses them */
-});
-(function(){var im=new Image();im.onload=im.onerror=function(){p3dLoaded=1};im.src='../Images/Mobile/3D%20Plan-Keyed.png'})();
+seqCanvas(vid,'../MP4/Mobile/Aerial%20Frames/',62,5.08,738,1080,1);   /* 0,2,...,120 plus the true last frame 121 */
+seqCanvas(trV,'../MP4/Mobile/Bird%20Frames/',62,5.08,820,1096,2,['Bird Frame 00.jpg','Bird Frame 61.jpg']);
 function loadTick(now){
-  function vbuf(v){
-    var r=0;
-    if(v.readyState>=1&&v.duration&&v.buffered.length)r=cl(v.buffered.end(v.buffered.length-1)/v.duration);
-    if(v.error||v.readyState>=4)r=1;
-    return r;
-  }
-  var fa=LV.a.f,fb=LV.b.f;
-  var real=(LV.a.w*fa+LV.b.w*fb+W_IMG*loaded/ASSETS.length+W_PLAN*planLoaded/PN+W_3D*p3dLoaded)/(LV.a.w+LV.b.w+W_IMG+W_PLAN+W_3D),timed=cl((now-t0)/MIN);
-  if(now-t0>MAXWAIT){real=1;[LV.a,LV.b].forEach(function(g){if(g.f<.99&&g.stop){var s=g.stop;g.stop=null;s()}})}   /* a slow line: stop waiting for the whole file and let the browser stream the video itself */
+  var real=.15*(logo.complete?1:0)+.15*($('#wireImg').complete?1:0)+.7*vid._first(),timed=cl(now/MIN);   /* counted from the moment the page was asked for */
+  if(real>.999)real=1;
+  if(now-t0>MAXWAIT)real=1;   /* a very slow line: open anyway, the rest follows */
   var tg=Math.min(real,timed);
   shown+=(tg-shown)*.08;
   if(tg>=1&&shown>.995)shown=1;
@@ -1305,7 +1356,7 @@ requestAnimationFrame(loadTick);
 var warmUntil=0;
 function openSite(){
   warmUntil=performance.now()+2500;
-  setTimeout(startQueue,1200);
+  Q.go();ahead();
   [$("#sunImg"),$("#dayImg"),$("#trHi"),$("#trPort")].concat(panels.map(function(p){return p.firstChild}),vbgs).forEach(function(im){if(im&&im.decode)im.decode().catch(function(){})});
   setTimeout(function(){
     document.body.classList.remove('loading');
@@ -1340,11 +1391,12 @@ var V=$('#views'),vrow=$('#vrow'),vbg=$('#vbg'),vdots=$('#vdots'),vdrag=$('#vdra
     prevB=$('.vnav.prev'),nextB=$('.vnav.next');
 var panels=[],vbgs=[],dots=[],pcs=[],vls=[],vss=[];
 DATA.forEach(function(d,i){
-  var bi=document.createElement('img');bi.src=d.src;bi.alt='';vbg.appendChild(bi);vbgs.push(bi);
+  var bi=document.createElement('img');pic(bi,d.src,3,1);bi.alt='';vbg.appendChild(bi);vbgs.push(bi);
   var p=document.createElement('div');p.className='vp';
-  p.innerHTML='<img class="pi" src="'+d.src+'" alt="'+d.h+'" draggable="false" style="object-position:'+d.op+'">'
+  p.innerHTML='<img class="pi" alt="'+d.h+'" draggable="false" style="object-position:'+d.op+'">'
     +'<div class="vs"></div><span class="vl">'+d.key+'</span>'
     +'<div class="pcap"><small>'+d.k+'</small><h2>'+d.h+'</h2><p>'+d.p+'</p><span class="chip">&#8599; Tap to open</span></div>';
+  pic(p.firstChild,d.src,3,1);
   vrow.appendChild(p);panels.push(p);pcs.push(p.querySelector('.pcap'));vls.push(p.querySelector('.vl'));vss.push(p.querySelector('.vs'));
   var b=document.createElement('button');b.innerHTML='<i></i>'+d.key;b.onclick=function(){goTo(i)};vdots.appendChild(b);dots.push(b);
 });
@@ -1374,14 +1426,15 @@ V.addEventListener('click',function(e){
 var F=$('#vfull'),fimg=$('#fimg'),fbg=$('#fbg'),fvid=$('#fvid'),fpp=$('#fpp'),fth=$('#fth'),fIdx=START,fromEl=null;
 DATA.forEach(function(d,i){
   var t=document.createElement('div');
-  t.innerHTML='<img src="'+d.src+'" alt=""><span>'+d.key+'</span>';
+  t.innerHTML='<img alt=""><span>'+d.key+'</span>';
+  pic(t.firstChild,d.src,3,1);
   t.onclick=function(){fillFull(i)};
   fth.appendChild(t);
 });
 function fmt(s){s=Math.max(0,s||0);return Math.floor(s/60)+':'+('0'+Math.floor(s%60)).slice(-2)}
 function fillFull(i){
   fIdx=i;var d=DATA[i];
-  fimg.src=d.src;fbg.src=d.src;
+  pic(fimg,d.src,3,1);pic(fbg,d.src,3,1);
   $('#fk').textContent=d.k;$('#fh').textContent=d.h;$('#fp').textContent=d.p;
   Array.prototype.forEach.call(fth.children,function(t,j){t.className=j===i?'on':''});
   if(d.video){
@@ -1702,32 +1755,27 @@ function sunVidPrime(){
 var lastInput=0;
 ['wheel','keydown','touchmove','scroll'].forEach(function(t){addEventListener(t,function(){lastInput=performance.now()},{passive:true,capture:true})});
 function bgBusy(){return performance.now()-lastInput<500||animating||planGoal||planT>0||intLocked()}   /* waits while you scroll or a transition plays */
-function bgList(){
-  var m='../MP4/Mobile/',im='../Images/Mobile/',L=[];
-  function add(u,after){L.push({u:u,after:after})}
-  add(SUNVID_URL,function(){sunVid.src=SUNVID_URL});
-  for(var i=2;i<=13;i++)add(im+'Plans/'+i+'.png');   /* plan 1 is already on the page */
-  INT.forEach(function(d){add(intSrc(d.f))});
-  ['Interior%20to%20Balcony%20Transition%20-%201s.mp4','Terrace%20Camera%2001%20-%20Web.mp4','Interior%20to%20Balcony%20Transition%20-%201s%20Reverse.mp4','Terrace%20to%20Playarea%20Transition%20-%2036f.mp4','CAM-Play%20Area%20-%20Web.mp4','Terrace%20to%20Playarea%20Transition%20-%2036f%20Reverse.mp4'].forEach(function(f){add(m+f)});
-  CH.forEach(function(d){var b=m+encodeURI(d.t);add(b+'%20-%20'+d.s+'.mp4');add(im+encodeURI(d.i));if(d.v)add(m+encodeURI(d.v));add(b+'%20-%20'+d.s+'%20Reverse.mp4')});
-  return L;
+function ahead(){   /* everything after the opening, listed once; the queue decides the order as you move */
+  var m='../MP4/Mobile/';
+  INT.forEach(function(d,i){Q.add(intSrc(d.f),7+i*.1,1);si(intSrc(d.f))});
+  pic(p3dImg,'../Images/Mobile/3D%20Plan-Keyed.png',6,1);
+  for(var i=1;i<=13;i++){Q.add('../Images/Mobile/Plans/'+i+'.png',6,i===1?1:2);si(i+'.png')}
+  CH.forEach(function(d,k){Q.add('../Images/Mobile/'+encodeURI(d.i),9+k,1);si(d.i)});
+  if(ONLINE)vidSet(sunVid,SUNVID_URL,4,2);
+  if(!ONLINE||NOBLOB)return;   /* an iPhone, and a page opened from disk, read the videos themselves */
+  ['CAM-Bird Daytime - Web.mp4','CAM-Street View Front - Web.mp4'].forEach(function(f){Q.add(m+encodeURI(f),2,2)});
+  INTV.forEach(function(a){Q.add(m+encodeURI(a[1]),a[2],a[3])});
+  CH.forEach(function(d,k){var b=m+encodeURI(d.t+' - '+d.s);Q.add(b+'.mp4',9+k,1);if(d.v)Q.add(m+encodeURI(d.v),9+k,2);Q.add(b+'%20Reverse.mp4',9+k,4)});
 }
-var IOS=NOBLOB;
-function startQueue(){
-  if(!ONLINE)return;
-  var L=bgList(),i=0,active=0,MAXA=2;
-  function pump(){
-    while(active<MAXA&&i<L.length){
-      if(bgBusy()){setTimeout(pump,300);return}
-      (function(it){
-        if(IOS&&/\.mp4/.test(it.u)){if(it.after)it.after();return}
-        active++;
-        fetch(it.u).then(function(r){return r.ok?r.blob():null}).catch(function(){return null}).then(function(){active--;if(it.after)it.after();pump()});
-      })(L[i++]);
-    }
-  }
-  pump();
+function secNow(){   /* the section on screen, or the one you are on the way to */
+  if(intOpen)return !intSeq?7+intIdx*.1:intSeq<=5?8:intSeq<=8?8.5:8+Math.max(1,chLastK);
+  if(planGoal||planT>0)return 6;
+  var y=(animating?goalY:scrollY)/H,a0=stops()[0]/H;
+  if(y<INTRO+MAIN*TR0-(animating?-.02:.02))return 1;
+  if(y<a0-(animating?-.02:.02))return 2;
+  return y<=VS+VIEWS+.02?3:y<=VS+VIEWS+EXT+.02?4:5;
 }
+var sunStill=null;   /* the sunset video was not here yet when the move to the sunset began: the sunset picture stands in, the video fades in over it */
 function sunLayer(){
   var x=curX;
   if(x>.02&&!planWarmed)planWarm();   /* the plan frames are prepared as soon as you start into the right street view, well before the floors */
@@ -1754,6 +1802,7 @@ function sunLayer(){
   var dl=Math.min(0,Math.max(W-dW,W/2-FOCUS.x*dW)),dt=Math.min(0,Math.max(H-dH,H/2-FOCUS.y*dH));
   var r1={l:dl-REG.ox*ke,t:dt-REG.oy*ke,w:SUNPX.w*ke,h:SUNPX.h*ke};
 
+  if(warm||sunStill===null)sunStill=!sunVid.getAttribute('src');
   var ex=ease(seg(x,0,.5)),sf=ease(seg(x,.5,.91)),pb=ease(seg(x,MOOD,1));
 
   var k2=Math.max(W/SUNPX.w,H/SUNPX.h),r2={l:sunL(k2),t:0,w:SUNPX.w*k2,h:SUNPX.h*k2};
@@ -1764,7 +1813,7 @@ function sunLayer(){
   sunEl.style.clipPath='inset('+lerp(pr.top,0,ex)+'px '+lerp(W-pr.right,0,ex)+'px '+lerp(H-pr.bottom,0,ex)+'px '+lerp(pr.left,0,ex)+'px round '+rad+'px '+rad+'px '+rad2+'px '+rad2+'px)';
   var l=rr.l,t=rr.t,a=rr.w/SUNPX.w,b2=rr.h/SUNPX.h;
   sunImg.style.transform='translate3d('+l+'px,'+t+'px,0) scale('+a+','+b2+')';
-  sunImg.style.opacity=sunVidNo?sf:0;   /* the day dissolves straight into the video; the sunset still only when the phone refuses to play it */
+  sunImg.style.opacity=sunVidNo||sunStill?sf:0;   /* the day dissolves straight into the video; the sunset still only when the phone refuses to play it */
 
   var vf=sf;   /* the video's wrapper also stays invisible until the video is really playing, so a slow phone holds the day picture until then */
   sunVid.style.transform=sunImg.style.transform;sunVid.style.opacity=warm?.004:vf;
@@ -1781,8 +1830,8 @@ function sunLayer(){
     if(warm&&!sunVidOn&&!sunPriming&&sunVid.currentTime>.05){try{sunVid.currentTime=0}catch(e){}}   /* back on the last card: rewound, so the next visit starts on frame 1 */
   }
   /* layers that are completely covered are hidden, so there is less to draw during the zoom-out */
-  dayImg.style.visibility=(sunVidNo?sf>=1:(vf>=1&&sunVidShown))?'hidden':'visible';
-  sunImg.style.visibility=sunVidNo?'visible':'hidden';
+  dayImg.style.visibility=(sunVidNo||sunStill?sf>=1:(vf>=1&&sunVidShown))?'hidden':'visible';
+  sunImg.style.visibility=sunVidNo||sunStill?'visible':'hidden';
   dayImg.style.transform='translate3d('+(l+a*REG.ox)+'px,'+(t+b2*REG.oy)+'px,0) scale('+(a*REG.sx)+','+(b2*REG.sy)+')';
   if(warm){sunImg.style.opacity=.004}
 }
@@ -1808,9 +1857,7 @@ function seqBit(i,bw,bh){
   },function(){if(seqSize===bw+'x'+bh)seqBm[i]=im});
 }
 SEQ.forEach(function(src,i){
-  var im=new Image();seqIm[i]=im;
-  im.onload=function(){var z=seqSize.split('x');seqBit(i,+z[0],+z[1])};
-  im.src=src;
+  Q.add(src,5,passOf(i,SEQN),function(u,b,im){toIm(u,im,function(m){seqIm[i]=m;var z=seqSize.split('x');seqBit(i,+z[0],+z[1])})});
 });
 seqPrep();
 
@@ -1871,6 +1918,7 @@ function sepLayer(now){
   sepEl.style.visibility=vt>0?'visible':'hidden';
 
   var fi=Math.round(vt*(SEQN-1));
+  if(!seqBm[fi])for(var qf=1;qf<SEQN;qf++){if(seqBm[fi-qf]){fi-=qf;break}if(seqBm[fi+qf]){fi+=qf;break}}   /* not here yet: the nearest frame */
   if(vt>0&&fi!==seqShown&&seqBm[fi]){sctx.clearRect(0,0,sepCan.width,sepCan.height);sctx.drawImage(seqBm[fi],0,0,sepCan.width,sepCan.height);seqShown=fi}
   sepCan.style.opacity=seg(vt,0,.12);
 
@@ -1985,6 +2033,7 @@ function planLayer(now){
 
   var f=Math.round(planT*(PN-1)),show=-1;
   if(planBm[f])show=f;else for(var q=1;q<PN&&show<0;q++){if(planBm[f-q])show=f-q;else if(planBm[f+q])show=f+q}
+  if(show<0&&planSI&&planShown===-1){var zw=Math.max(planCan.width,planCan.height*720/1072);pctx.drawImage(planSI,(planCan.width-zw)/2,0,zw,zw*1072/720)}   /* no frame yet: the stand-in */
   if(show<0||show===planShown)return;
   planShown=show;
   var cw=planCan.width,ch=planCan.height,sc=Math.max(cw/planBW,ch/planBH),dw=planBW*sc,dh=planBH*sc;
@@ -2001,7 +2050,7 @@ var ALS=1.022,ALX=-4,ALY=-20;
 /* the three opening loops: each gets its file while you rest on the step before it, and is emptied once its step is behind */
 var lpBin=0,lpSk=0;
 function lpMake(id,file,parent,before){
-  var v=document.createElement('video'),L={v:v,u:'../MP4/Mobile/'+encodeURI(file),on:false,ready:false,fail:false,play:false,want:false,priming:false,ft:0,op:-1};
+  var v=document.createElement('video'),L={v:v,u:'../MP4/Mobile/'+encodeURI(file),sec:id==='lpA'?1:2,got:false,asked:false,on:false,ready:false,fail:false,play:false,want:false,priming:false,ft:0,op:-1};
   v.id=id;v.className='lp';v.muted=true;v.defaultMuted=true;v.playsInline=true;v.loop=true;v.preload='auto';
   v.setAttribute('muted','');v.setAttribute('playsinline','');v.setAttribute('aria-hidden','true');v.style.opacity=0;
   function drawn(){
@@ -2018,6 +2067,11 @@ function lpMake(id,file,parent,before){
   return L;
 }
 function lpLoad(L,want){
+  if(want&&!L.on){
+    if(!opened)return;   /* never competes with the opening */
+    if(!L.got&&(NOBLOB||!ONLINE)){L.got=true;L.u=mu(L.u)}
+    if(!L.got){if(!L.asked){L.asked=true;Q.add(L.u,L.sec,2,function(url){L.u=url;L.got=true})}return}
+  }
   if(want===L.on)return;
   L.on=want;L.ready=false;L.fail=false;L.play=false;L.priming=false;L.op=-1;L.v.style.opacity=0;
   if(want){L.v.src=L.u;try{L.v.load()}catch(e){}L.priming=true;lpStart(L)}   /* an iPhone only downloads a video that is playing */
